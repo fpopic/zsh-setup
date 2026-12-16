@@ -1,5 +1,5 @@
-# If you come from bash you might have to change your $PATH.
-# export PATH=$HOME/bin:/usr/local/bin:$PATH
+# Deduplicate PATH entries automatically
+typeset -U path PATH
 
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
@@ -10,202 +10,124 @@ export ZSH="$HOME/.oh-my-zsh"
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
 ZSH_THEME="half-life-fpopic"
 
-# Set list of themes to pick from when loading at random
-# Setting this variable when ZSH_THEME=random will cause zsh to load
-# a theme from this variable instead of looking in $ZSH/themes/
-# If set to an empty array, this variable will have no effect.
-# ZSH_THEME_RANDOM_CANDIDATES=( "robbyrussell" "agnoster" )
-
-# Uncomment the following line to use case-sensitive completion.
-# CASE_SENSITIVE="true"
-
-# Uncomment the following line to use hyphen-insensitive completion.
-# Case-sensitive completion must be off. _ and - will be interchangeable.
-# HYPHEN_INSENSITIVE="true"
-
 # Uncomment one of the following lines to change the auto-update behavior
 # zstyle ':omz:update' mode disabled  # disable automatic updates
 # zstyle ':omz:update' mode auto      # update automatically without asking
 # zstyle ':omz:update' mode reminder  # just remind me to update when it's time
-
-# Uncomment the following line to change how often to auto-update (in days).
-# zstyle ':omz:update' frequency 13
-
-# Uncomment the following line if pasting URLs and other text is messed up.
-# DISABLE_MAGIC_FUNCTIONS="true"
-
-# Uncomment the following line to disable colors in ls.
-# DISABLE_LS_COLORS="true"
-
-# Uncomment the following line to disable auto-setting terminal title.
-# DISABLE_AUTO_TITLE="true"
-
-# Uncomment the following line to enable command auto-correction.
-# ENABLE_CORRECTION="true"
-
-# Uncomment the following line to display red dots whilst waiting for completion.
-# You can also set it to another string to have that shown instead of the default red dots.
-# e.g. COMPLETION_WAITING_DOTS="%F{yellow}waiting...%f"
-# Caution: this setting can cause issues with multiline prompts in zsh < 5.7.1 (see #5765)
-# COMPLETION_WAITING_DOTS="true"
 
 # Uncomment the following line if you want to disable marking untracked files
 # under VCS as dirty. This makes repository status check for large repositories
 # much, much faster.
 # DISABLE_UNTRACKED_FILES_DIRTY="true"
 
-# Uncomment the following line if you want to change the command execution time
-# stamp shown in the history command output.
-# You can set one of the optional three formats:
-# "mm/dd/yyyy"|"dd.mm.yyyy"|"yyyy-mm-dd"
-# or set a custom format using the strftime function format specifications,
-# see 'man strftime' for details.
-# HIST_STAMPS="mm/dd/yyyy"
-
-# Would you like to use another custom folder than $ZSH/custom?
-# ZSH_CUSTOM=/path/to/new-custom-folder
-
 # Which plugins would you like to load?
 # Standard plugins can be found in $ZSH/plugins/
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
-# Example format: plugins=(rails git textmate ruby lighthouse)
-# Add wisely, as too many plugins slow down shell startup.
 plugins=(
     git
-    docker 
+    docker
     docker-compose
-    #kubectl
+    kubectl
     gcloud
     zsh-autosuggestions
     zsh-history-substring-search
-    zsh-syntax-highlighting
     cmdtime
     virtualenv
+    zsh-syntax-highlighting
 )
 
-source $ZSH/oh-my-zsh.sh
+source "$ZSH/oh-my-zsh.sh"
 
-# User configuration
-
-# export MANPATH="/usr/local/man:$MANPATH"
-
-# You may need to manually set your language environment
-# export LANG=en_US.UTF-8
-
-# Preferred editor for local and remote sessions
-# if [[ -n $SSH_CONNECTION ]]; then
-#   export EDITOR='vim'
-# else
-#   export EDITOR='mvim'
-# fi
-
-# Compilation flags
-# export ARCHFLAGS="-arch x86_64"
-
-# Set personal aliases, overriding those provided by oh-my-zsh libs,
-# plugins, and themes. Aliases can be placed here, though oh-my-zsh
-# users are encouraged to define aliases within the ZSH_CUSTOM folder.
-# For a full list of active aliases, run `alias`.
-#
-# Example aliases
-# alias zshconfig="mate ~/.zshrc"
-# alias ohmyzsh="mate ~/.oh-my-zsh"
+# Git aliases & helpers
 alias gits='git status'
 alias gitp='git pull origin HEAD'
 alias gito+='git add .;git commit --amend --no-edit; git push origin +HEAD'
 alias gitf+='git add .;git commit --amend --no-edit; git push fork +HEAD'
-alias k='kubectl'
-function gitsq(){
-   git reset $(git merge-base "$1" $(git branch --show-current))
+function gitsq() {
+    git reset "$(git merge-base "$1" "$(git branch --show-current)")"
 }
 
-# direnv installation requires this line
-eval "$(direnv hook zsh)"
+# List loaded SSH agent keys with their public key filenames
+# https://unix.stackexchange.com/a/566474/171941
+function ssh-ls() {
+    while read -r line; do
+        for file in ~/.ssh/*.pub; do
+            printf "%s %s\n" "$(ssh-keygen -lf "$file" | awk '{$1=""}1')" "$file"
+        done | column -t | grep --color=auto "$line" || echo "$line"
+    done < <(ssh-add -l | awk '{print $2}')
+}
 
-# add android adb to PATH
-export PATH=$HOME/android/platform-tools:$PATH
-# add rancher desktop to PATH
-export PATH=$HOME/.rd/bin:$PATH
-
-# The next line updates PATH for the Google Cloud SDK.
-if [ -f '$HOME/google-cloud-sdk/path.zsh.inc' ]; then . '$HOME/google-cloud-sdk/path.zsh.inc'; fi
-# The next line enables shell command completion for gcloud.
-if [ -f '$HOME/google-cloud-sdk/completion.zsh.inc' ]; then . '$HOME/google-cloud-sdk/completion.zsh.inc'; fi
-
-
-# add `idea cmd in terminal
-export PATH='/Applications/IntelliJ IDEA.app/Contents/MacOS':$PATH
-# doesn't work
-# run `idea .` detached from terminal
-#function idea() {
-#    idea "$1" > /dev/null 2>&1 &
-#}
-
-# provide all auto completions: bash, zsh
-autoload -U +X bashcompinit; bashcompinit
-autoload -Uz compinit; compinit
-#autoload -Uz compinit;compinit
-
-# add aws autcompletion for zsh
-export PATH=/usr/local/bin/aws_completer:$PATH
-complete -C '/usr/local/bin/aws_completer' aws
-
-# add minikube autocompletion fix
-# https://github.com/kubernetes/minikube/issues/11348#issuecomment-869839344
-#(don't use it often) source $HOME/.kube/minikube_autocomplete.sh
-
-# add pip autocompletion
-# (don't use it often) eval "`pip completion --zsh`"
-# (don't use it often) compctl -K _pip_completion pip3
-
-# add k8s completion
-## to slow
-#source <(kubectl completion zsh)
-# extend alias k with completion
-#compdef __start_kubectl k
- 
-# set up vault
-export VAULT_ADDR=https://vault.my-company.net
-export VAULT_NAMESPACE=my-namespace
-export VAULT_FORMAT=json
-complete -o nospace -C /opt/homebrew/bin/vault vault
-
-# add gcloud gke auth plugin to path
-export USE_GKE_GCLOUD_AUTH_PLUGIN=True
-export PATH=/opt/homebrew/Caskroom/google-cloud-sdk/latest/google-cloud-sdk/bin/gcloud:$PATH
-
-# ssh/gpg key 
-export GPG_TTY=$(tty)
-
-# CTRL X -> CTRL E
-# use /opt/homebrew/bin/nano instead of mac symlink to pico that is created in /usr/bin/nano
-export EDITOR=/opt/homebrew/bin/nano
-# fix that nano (which is actually pico) starts overwriting git message
-#export TERM=vt100
-
-# pyenv
-export PYENV_ROOT="$HOME/.pyenv"
-command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init -)"
-alias brew='env PATH="${PATH//$(pyenv root)\/shims:/}" brew'
-# pyenv dependencies
-export LDFLAGS="-L/opt/homebrew/opt/zlib/lib"
-export CPPFLAGS="-I/opt/homebrew/opt/zlib/include"
-export PKG_CONFIG_PATH="/opt/homebrew/opt/zlib/lib/pkgconfig"
-
-# ngrok
-if command -v ngrok &>/dev/null; then
-    eval "$(ngrok completion)"
+# Load SSH keys from macOS Keychain once per ssh-agent session in the background
+# https://apple.stackexchange.com/questions/48502/how-can-i-permanently-add-my-ssh-private-key-to-keychain-so-it-is-automatically
+if [[ -o login && -S "$SSH_AUTH_SOCK" ]]; then
+    _ssh_kc_stamp="${TMPDIR:-/tmp}/.ssh_keychain_loaded_${UID}_${SSH_AUTH_SOCK:h:t}"
+    if [[ ! -f "$_ssh_kc_stamp" ]]; then
+        touch "$_ssh_kc_stamp"
+        { ssh-add --apple-load-keychain -q >/dev/null 2>&1 } &!
+    fi
+    unset _ssh_kc_stamp
 fi
 
-# atin settings
-export ATUIN_NOBIND="true"
-eval "$(atuin init zsh)"
+# direnv
+(( $+commands[direnv] )) && eval "$(direnv hook zsh)"
 
-# ctrl + r triggers atuin
-bindkey '^r' _atuin_search_widget
+# Android platform-tools
+[[ -d "$HOME/android/platform-tools" ]] && export PATH="$HOME/android/platform-tools:$PATH"
 
-# UP triggers atuin
-#   depends on terminal mode
-# bindkey '^[[A' _atuin_search_widget
-# bindkey '^[OA' _atuin_search_widget
+# Colima Docker socket (alternatives: ~/.rd/bin for Rancher Desktop, ~/.docker/bin for Docker Desktop)
+export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
+
+# Google Cloud SDK (the gcloud Oh My Zsh plugin already loads SDK path & completion)
+if [[ -x "$HOME/.local/share/uv/python/cpython-3.12-macos-aarch64-none/bin/python3" ]]; then
+    export CLOUDSDK_PYTHON="$HOME/.local/share/uv/python/cpython-3.12-macos-aarch64-none/bin/python3"
+fi
+export USE_GKE_GCLOUD_AUTH_PLUGIN=True
+
+# IntelliJ IDEA CLI
+[[ -d '/Applications/IntelliJ IDEA.app/Contents/MacOS' ]] && \
+    export PATH='/Applications/IntelliJ IDEA.app/Contents/MacOS':$PATH
+
+# Bash-style completions for tools that ship bash completers (AWS, Vault)
+autoload -U +X bashcompinit && bashcompinit
+[[ -x /usr/local/bin/aws_completer ]] && complete -C '/usr/local/bin/aws_completer' aws
+[[ -x /opt/homebrew/bin/vault ]] && complete -o nospace -C /opt/homebrew/bin/vault vault
+
+# GPG & default editor
+export GPG_TTY=$(tty)
+[[ -x /opt/homebrew/bin/nano ]] && export EDITOR=/opt/homebrew/bin/nano
+
+# Build dependencies (zlib)
+if [[ -d /opt/homebrew/opt/zlib ]]; then
+    export LDFLAGS="-L/opt/homebrew/opt/zlib/lib"
+    export CPPFLAGS="-I/opt/homebrew/opt/zlib/include"
+    export PKG_CONFIG_PATH="/opt/homebrew/opt/zlib/lib/pkgconfig"
+fi
+
+# Java (set JAVA_HOME only when a JDK runtime is installed)
+if _java_home=$(/usr/libexec/java_home 2>/dev/null); then
+    export JAVA_HOME="$_java_home"
+fi
+unset _java_home
+
+# Homebrew
+export HOMEBREW_NO_AUTO_UPDATE=1
+
+# Keep shell messages in English regardless of macOS regional format settings
+export LANG=en_US.UTF-8
+export LANGUAGE=en
+
+# Atuin shell history
+if (( $+commands[atuin] )); then
+    export ATUIN_NOBIND="true"
+    eval "$(atuin init zsh)"
+    bindkey '^r' _atuin_search_widget
+fi
+
+# User local binaries
+export PATH="$HOME/.local/bin:$PATH"
+[[ -d "$HOME/.opencode/bin" ]] && export PATH="$HOME/.opencode/bin:$PATH"
+
+# Machine- / work-specific overrides (untracked)
+[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+
+test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
